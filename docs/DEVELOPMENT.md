@@ -5,10 +5,18 @@ Welcome to the Capability Arbitrator developer guide. This document outlines the
 
 ---
 
+## Choose an Installation
+
+External core/adapter users can install with pip and need no Google setup or
+agents-cli. See [Install and Connect](ADOPTION.md). Repository development can use
+`uv sync --locked --extra agents --extra demo` for the full offline suite, or
+`uv sync --locked --extra agents` for isolated adoption checks. The original
+playground, dashboard, and deployment commands require the `demo` extra.
+
 ## Environment Prerequisites
 
 Before starting, ensure you have the following installed on your machine:
-* **Python Runtime:** Python 3.12 or newer.
+* **Python Runtime:** Python 3.11–3.13, as specified in `pyproject.toml`.
 * **Package Manager:** [uv](https://docs.astral.sh/uv/) for lightning-fast package syncing.
 * **Orchestration CLI:** `google-agents-cli` (installed via `uv tool install google-agents-cli`).
 
@@ -20,9 +28,15 @@ Before starting, ensure you have the following installed on your machine:
    ```bash
    cd capability-arbitrator
    agents-cli install
+   uv sync --locked --extra demo
    ```
 
-2. **Verify Environment Configuration:**
+2. **Choose an entry point:** The task-routing library and local host example need
+   no model credentials. Follow [Task Routing](TASK_ROUTING.md) for bounded task
+   integration. The following environment setup is for the ADK demonstration or
+   for a host adapter that actually calls a model.
+
+3. **Verify Environment Configuration:**
    Copy the sample environment variables file and configure your credentials:
    ```bash
    cp .env.example .env
@@ -62,7 +76,11 @@ Specialized agent workflows are encapsulated as **Skills** under the `.agents/sk
 2. Optional supporting code examples, prompt templates, or testing scripts.
 
 ### Loading Skills Dynamically
-Skills are progressively disclosed (loaded into memory only when targeted by the router) using our loader utilities:
+The demo constructs configured skill agents and loads their instructions at
+startup using these utilities. The selected branch then receives its own scoped
+instructions during execution. This is branch-level context scoping; the graph
+does not defer reading all skill files until after routing. An integrating host
+controls when its own workers load tools and skill instructions.
 ```python
 from app.app_utils.skill_utils import load_skill_instructions
 

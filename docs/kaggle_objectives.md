@@ -24,7 +24,7 @@ This document tracks our progress against the master rubric in [docs/RUBRIC.md](
     *   *What:* A domain-specific skill with specialized system instructions.
     *   *Citation:* Completed in [app/skills/researcher/SKILL.md](app/skills/researcher/SKILL.md) (Specialized academic literature parsing SOP).
 *   **[x] Skill utilizes Progressive Disclosure**
-    *   *What:* The system prompt and tools for the skill are only loaded into memory when the capability is selected by the Scout node.
+    *   *What:* Execution selects a skill-specific LLM branch and its scoped context. The current graph constructs agents and reads configured skill instructions at startup; it does not defer all file loading until after routing.
     *   *Citation:* Completed in [app/agent.py:L215-223](app/agent.py#L215-223) via loading skill instructions dynamically only at runtime execution.
 *   **[x] Includes Few-Shot Examples in the Skill**
     *   *What:* Providing sample inputs/outputs in the skill folder to guide the LLM's formatting.
@@ -87,7 +87,53 @@ This document tracks our progress against the master rubric in [docs/RUBRIC.md](
 
 The following items are still required to achieve a gold-standard project submission:
 
-*All objectives are now completed and verified!*
+The checked items above record historical implementation against the Kaggle
+rubric. They are not current proof of cloud availability, production readiness,
+live routing accuracy, or real cost savings. The 2026-12-05 local review verified
+the starting 141-test offline suite; live deployment and paid-model comparisons
+were not verified in that review.
+
+## 3. Phase 20: practical task integration
+
+- [x] Expose a bounded task-routing function independent of the demo runner.
+  *(Completed: `arbitrate` and validated task/capability contracts in [capability_arbitrator/](../capability_arbitrator/), packaged via [pyproject.toml](../pyproject.toml) and included in existing AST quality checks. The demo's imports are preserved.)*
+- [x] Add deterministic-first matching, an optional ambiguous-match Scout, shadow
+  mode, safe fallback, and explicit human-review instructions.
+  *(Completed: Phase 20 routing policy in [router.py](../capability_arbitrator/router.py), covered by [test_task_routing.py](../tests/unit/test_task_routing.py).)*
+- [x] Record actual execution separately from recommendations, including all
+  reported usage, charges, retries, verification, latency, and human overrides.
+  *(Completed: Phase 20 contracts and accounting in [models.py](../capability_arbitrator/models.py) and [telemetry.py](../capability_arbitrator/telemetry.py); unknowns remain null.)*
+- [x] Supply an executable host example, paired local smoke, local metric, and QA.
+  *(Completed: [task_routing_example.py](../scripts/task_routing_example.py), [task_routing_config.yaml](../tests/eval/task_routing_config.yaml), [phase test](../tests/scripts/phase20-task-routing/test_task_routing.py), and [manual QA](../tests/manual_test_scripts/phase20-task-routing/QA_task_routing.md). Results and limits are recorded in [TASK_ROUTING_EVALUATION.md](TASK_ROUTING_EVALUATION.md).)*
+- [x] Provide a real harness connection for Scout/worker usage, HTTP timeouts, and
+  host-authenticated approval hooks.
+  *(Completed: Phase 21 [compatible adapter](../capability_arbitrator/adapters/openai.py) and [Agents SDK integration](../capability_arbitrator/integrations/agents.py); per-decision approval binding is covered by isolated SDK checks. A host still supplies its identity/authentication mechanism.)*
+- [ ] Collect representative shadow evidence and a real paired baseline with
+  complete prices/charges, verified quality, and meaningful latency distributions.
+- [ ] Agree rollout thresholds before expanding a small low-risk active allowlist.
+
+## 4. Phase 21: external adoption increments
+
+- [x] Lightweight core install, with demo dependencies optional.
+  *(Completed: [pyproject.toml](../pyproject.toml) extras and lazy [core CLI](../capability_arbitrator/cli.py); fresh-wheel checks verify no Google or model SDK in the core environment.)*
+- [x] Optional compatible Scout/text adapter with explicit endpoint, key, model,
+  timeout, structured-output mode, and retry configuration.
+  *(Completed: [adapters](../capability_arbitrator/adapters/), tested through actual SDK HTTP requests.)*
+- [x] Per-attempt usage and explicit provider/configured pricing, with unknowns
+  preserved and worker/verifier calls captured separately.
+  *(Completed: [metering.py](../capability_arbitrator/adapters/metering.py), [transports](../capability_arbitrator/adapters/transport.py), and [isolated checks](../tests/core/). Fixture data is labeled in every outcome.)*
+- [x] Complete existing-harness example with real SDK tool execution, deterministic
+  dispatch, verification, review gates, and reports.
+  *(Completed: [installed repository-search example](../capability_arbitrator/examples/repository_search.py), using the actual Agents SDK Runner and the same bounded search tool in both paths.)*
+- [x] Focused adapter/harness checks, isolated installation proof, local evaluation,
+  CI coverage, and timestamped QA scripts.
+  *(Completed: [check_adoption.py](../scripts/check_adoption.py), [phase entry point](../tests/scripts/phase21-adoption/test_adoption.py), [manual QA](../tests/manual_test_scripts/phase21-adoption/QA_adoption.md), [local metric](../tests/eval/adoption_config.yaml), and [adoption guide](ADOPTION.md).)*
+
+All five software increments are implemented. Representative paid-provider quality
+and cost evidence, live host authentication integration, broad active rollout,
+and cloud deployment verification remain separate follow-up work. These evidence
+limits preserve the Kaggle experiment's purpose. Existing repository-wide lint
+debt also remains outstanding.
  
 ---
-*Last Updated: 2026-07-06T12:20:00-06:00 (Added workflow-state HITL routing and unique sequential gate IDs).*
+*Last Updated: 2026-12-05 (Added bounded task integration and separated historical Kaggle implementation from live adoption evidence).*

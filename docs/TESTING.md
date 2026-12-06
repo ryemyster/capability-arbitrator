@@ -3,6 +3,47 @@
 
 Because Large Language Models generate text probabilistically, standard unit tests expecting exact string matches are insufficient for agent verification. The Capability Arbitrator uses an offline-first **decoupled testing architecture** that separates logic/routing validation from external API dependencies and live model reasoning.
 
+## Phase 21 Adoption Checks
+
+The isolated suite exercises actual compatible clients and the real Agents SDK
+against explicitly synthetic HTTP fixtures. It covers request settings, retries,
+unknown billing, Scout fallback, tool execution, verifier charges, review gates,
+concurrency, and key redaction. Fresh-wheel checks use separate core-only and SDK
+environments; neither installs Google dependencies.
+
+```bash
+uv run --extra agents python tests/scripts/phase21-adoption/test_adoption.py
+```
+
+[Install and Connect](ADOPTION.md) documents the local grader and installation
+evidence. Fixture replies/prices are synthetic and establish no live quality or
+savings. Run the complete demo-plus-adoption suite with
+`uv run --extra demo --extra agents pytest`; the cloud mocks remain scoped to the
+existing root conftest, while `--confcutdir=tests/core` isolates adoption checks.
+
+## Bounded task integration checks
+
+Phase 20 adds a separate Python task-routing interface. Run its focused contract,
+accounting, import-isolation, host-dispatch, and AST/branch-safety checks with:
+
+```bash
+uv run python tests/scripts/phase20-task-routing/test_task_routing.py
+```
+
+These tests stub only the optional Scout callback; they test requirement rules,
+approval instructions, fallback, and complete usage aggregation rather than LLM
+response quality. They include a case where Scout overhead makes a candidate more
+expensive, missing-pricing cases, and concurrent local JSONL writes. The complete
+host example executes the same local arithmetic helper in both baseline
+and candidate paths. The new library does not initialize the ADK graph on import.
+
+[Task Routing Evaluation](TASK_ROUTING_EVALUATION.md) documents the reproducible
+paired smoke and its agents-cli local metric grader. That evaluation needs no
+model credentials and cannot establish real Scout quality or LLM savings. Use
+[QA_task_routing.md](../tests/manual_test_scripts/phase20-task-routing/QA_task_routing.md)
+for terminal checks. All new unit/integration tests also run in the existing
+`uv run --extra demo --extra agents pytest tests/unit tests/integration` suite; no CI service was added.
+
 ---
 
 ## Testing Hierarchy
@@ -28,11 +69,11 @@ graph TD
 
 | Layer | Execution Mode | Scope & Objectives | How It Runs |
 | :--- | :--- | :--- | :--- |
-| **1. Default CI Tests** | Offline (Default) | Validates unit and integration coverage while excluding legacy phase scripts. | `uv run pytest` |
-| **2. Unit Tests** | Offline | Validates math helpers, PII screen regexes, config parsing, and file utilities. | `uv run pytest tests/unit` |
-| **3. Graph/BDD Tests** | Offline | Asserts graph routing rules, progressive disclosure configurations, and HITL interrupts using a mock GenAI SDK harness. | `uv run pytest tests/integration` (excluding E2E) |
-| **4. Server E2E Tests** | Manual (Opt-In) | Verifies FastAPI application socket bindings, SSE stream framing, and real uvicorn startup. | `RUN_E2E=true uv run pytest tests/integration/test_server_e2e.py` |
-| **5. Live Model E2E** | Manual (Opt-In) | Tests real Vertex AI latency, prompt saturation, and actual Gemini API token usage. | `RUN_REAL_LLM=true uv run pytest tests/integration` |
+| **1. Default CI Tests** | Offline (Default) | Validates unit and integration coverage while excluding legacy phase scripts. | `uv run --extra demo --extra agents pytest` |
+| **2. Unit Tests** | Offline | Validates math helpers, PII screen regexes, config parsing, and file utilities. | `uv run --extra demo --extra agents pytest tests/unit` |
+| **3. Graph/BDD Tests** | Offline | Asserts graph routing rules, progressive disclosure configurations, and HITL interrupts using a mock GenAI SDK harness. | `uv run --extra demo --extra agents pytest tests/integration` (excluding E2E) |
+| **4. Server E2E Tests** | Manual (Opt-In) | Verifies FastAPI application socket bindings, SSE stream framing, and real uvicorn startup. | `RUN_E2E=true uv run --extra demo --extra agents pytest tests/integration/test_server_e2e.py` |
+| **5. Live Model E2E** | Manual (Opt-In) | Tests real Vertex AI latency, prompt saturation, and actual Gemini API token usage. | `RUN_REAL_LLM=true uv run --extra demo --extra agents pytest tests/integration` |
 
 ## HITL Telemetry Regression
 
@@ -88,7 +129,7 @@ When tests trigger actual tools (like the DevOps subprocess runner), we mock the
 ### 3. Separation of Logic and Evaluation
 We divide validation into:
 * **Code correctness tests** (pytest/Gherkin): Verify that the codebase compiles, loads configs, detects covered PII patterns, and runs nodes. (100% pass/fail criteria).
-* **LLM Scorecards** (Autonomous evals): Measure probabilistic accuracy, latencies, and token cost savings against a golden dataset using LLM-as-a-judge scorers.
+* **LLM Scorecards** (Opt-in live evals): Can measure probabilistic quality and trace behavior. Cost claims additionally require complete usage, pricing, and a real paired baseline; the existing demo scorecard's estimated token comparison is insufficient.
 
 ### 4. Runtime Guardrail Validation
 The Telemetry Watchdog is a runtime guardrail, not a normal answer-writing agent.
@@ -112,8 +153,8 @@ Use this rule of thumb: pytest proves the confidence gate, while manual QA confi
 ### 6. Outcome KPI Validation
 The outcome document is tested in three practical ways:
 
-* **Token and cost signals:** `latency_seconds`, `token_efficiency`, and telemetry dashboard history prove whether the agent is saving time and tokens compared with the monolithic baseline.
-* **Routing and offload signals:** `routing_accuracy`, `scout_confidence_gate`, and `deterministic_offload_accuracy` prove that Scout decisions route to the right branch and that math/devops prompts use deterministic Python paths.
+* **Token and cost signals:** `latency_seconds`, `token_efficiency`, and dashboard history expose latency and estimated footprint comparisons. They do not prove real time or dollar savings against an executed baseline.
+* **Routing and offload signals:** `routing_accuracy`, `scout_confidence_gate`, and `deterministic_offload_accuracy` inspect route behavior on covered traces. Offline mocks prove coordination mechanics; representative live quality requires separate evidence.
 * **Security signals:** the legacy-named `pii_redaction_accuracy` metric, HITL BDD scenarios, and Scout Supervisor tests prove that covered PII patterns, dangerous requests, and low-confidence routes pause for human review.
 
 ---

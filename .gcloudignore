@@ -3,6 +3,10 @@
 .git/
 .gitignore
 .venv/
+.uv-cache/
+artifacts/
+dist/
+.ruff_cache/
 __pycache__/
 .pytest_cache/
 .google-agents-cli/

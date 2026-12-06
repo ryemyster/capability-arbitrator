@@ -1,4 +1,11 @@
 # Deployment Guide
+
+The original application now requires the `demo` extra. Local setup uses
+`uv sync --locked --extra demo`. Cloud Run Buildpacks select the root
+[`requirements.txt`](../requirements.txt), which installs `.[demo]`, and retain
+the existing [`Procfile`](../Procfile) entry point. Normal `pip install .` stays
+lightweight. Agent Runtime retains its existing application requirements file.
+No cloud build or deployment was run as part of the adoption increment.
 ### Two Deployment Targets
 
 This project supports two cloud deployment targets. Use the one that matches your need:
@@ -80,7 +87,7 @@ instances.
 Run the same default test command used by GitHub Actions:
 
 ```bash
-uv run pytest
+uv run --extra demo --extra agents pytest
 ```
 
 The default pytest configuration collects only stable unit and integration tests:
@@ -199,7 +206,7 @@ gcloud run services describe capability-arbitrator \
 > [!NOTE]
 > The URL host is stable across redeploys — only the revision changes. The example host above (`capability-arbitrator-906183434819.us-west1.run.app`) is specific to the `kaggle-capstone-500322` project; yours will differ by project number.
 
-Cloud Run deployments use `gcloud run deploy --source .` — Google Cloud Buildpacks automatically build a container from `pyproject.toml` and [`Procfile`](../Procfile). No Dockerfile required.
+Cloud Run deployments use `gcloud run deploy --source .` — Google Cloud Buildpacks install the explicit `.[demo]` application from root `requirements.txt` and [`Procfile`](../Procfile). No Dockerfile required.
 
 > [!IMPORTANT]
 > **The `Procfile` is required — do not delete it.** It is a committed source file, **not** a build artifact: nothing autogenerates it (not Buildpacks, `gcloud`, `uv`, or the deploy script), so if you delete it, it stays gone. It maps the container's web process to the app's real entrypoint:
@@ -368,7 +375,7 @@ The real `deployment_metadata.json` file is ignored by git and removed by the ge
 
 | Need | Use |
 | :--- | :--- |
-| Catch regressions during development | `uv run pytest` or the `Agent Validation` workflow. |
+| Catch regressions during development | `uv run --extra demo --extra agents pytest` or the `Agent Validation` workflow. |
 | Check dashboard startup and local CLI commands | `Local Runtime Smoke` workflow. |
 | Deploy agent query API to Google Cloud | `deploy_agent.py deploy` (Agent Runtime). |
 | Deploy `/dashboard` + full HTTP surface to Google Cloud | `deploy_agent.py deploy --target cloud_run` (Cloud Run). |

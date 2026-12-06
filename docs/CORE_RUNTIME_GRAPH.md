@@ -3,6 +3,12 @@
 
 This document explains the live ADK graph that handles user-facing arbitrator requests. It covers the runtime path only. STRIDE Self-Healing, Quality Flywheel, and ambient observers are operational improvement surfaces documented in [Improvement Surfaces](IMPROVEMENT_SURFACES.md).
 
+The separate [task-routing library](TASK_ROUTING.md) lets an existing harness
+request a recommendation for a bounded task. It defaults to shadow mode, applies
+deterministic requirement rules before an optional Scout, and leaves execution
+with the host. The graph below remains the Kaggle demonstration and does not
+automatically use that library or its JSONL ledger.
+
 ---
 
 ## Purpose
@@ -58,7 +64,10 @@ graph TD
     Watchdog --> Return([Safe Return])
 ```
 
-The graph constructs available nodes and toolsets at startup. For each request, only the selected routed branch executes.
+The graph constructs available nodes, configured skill instructions, and toolset
+objects at startup. For each request, only the selected routed branch executes.
+Most safe prompts still call the LLM Scout before reaching the deterministic math
+or DevOps worker; the database-danger heuristic is a deterministic Scout bypass.
 
 ---
 

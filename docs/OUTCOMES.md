@@ -3,6 +3,37 @@
 
 This document outlines the performance outcomes, core KPIs, and value metrics tracked by the Capability Arbitrator telemetry suite.
 
+## Task-routing evidence
+
+Phase 21 adds real client and SDK capture rather than requiring the host to
+populate every model-call row by hand. HTTP attempts, reported model/request ID,
+status/latency, cached-input and reasoning-output subsets, retry counts, verifier
+usage, failures, and explicit price sources feed the same ledger. Unknown costs
+remain null. The installed fixture example marks `synthetic_contract_fixture`
+on every outcome; its token counts and USD values are test data. Comparisons reject
+baseline/candidate pairs with different runtime/fixture sources.
+
+Fresh core-only and optional SDK wheel installs were verified independently.
+See [Install and Connect](ADOPTION.md) for the five adoption increments, supported
+scope, local SDK contract grading, and remaining live-provider evidence needs.
+
+The new [task integration](TASK_ROUTING.md) records the actual host outcome
+separately from the demo dashboard. Its JSONL ledger includes recommendation and
+actual route, rationale, every reported Scout/worker/retry/verifier call, model
+usage and cost provenance, other charges and their scope, latency, completion,
+verification, quality, and human overrides. Unknown counts or prices remain null.
+
+`model_cost_usd` sums all reported model calls. `cost_usd` additionally includes
+host-reported other charges and stays null when either part is unknown. These
+are measurements or calculations supplied by the host, not invoice reconciliation.
+Token reduction alone does not establish cost reduction. A shadow run measures
+recommendation overhead plus the existing execution; it does not measure the
+unexecuted alternative worker. See [Task Routing Evaluation](TASK_ROUTING_EVALUATION.md)
+for the paired baseline method and recorded local smoke results.
+
+The sections below describe the preserved Kaggle demonstration. Its dollar
+savings remain baseline estimates even when Scout tokens are marked `actual`.
+
 ---
 
 ## Outcome Readiness Matrix
@@ -11,8 +42,8 @@ This table answers the practical question: "What does the current implementation
 
 | Outcome | Runtime Support | Eval/Test Support | Current Readiness |
 | :--- | :--- | :--- | :--- |
-| **Outcome 1: Context Budget Awareness** | Scout records routing metadata, Router executes one selected branch, and Telemetry Watchdog watches tokens/latency. | `token_efficiency`, `latency_seconds`, `watchdog_recovery_compliance`, and dashboard telemetry. | **Prototype-ready.** Token and cost savings are baseline estimates unless token source is marked `actual`. |
-| **Outcome 2: High-Fidelity Routing** | Scout, Scout Supervisor, Router, Math Node, DevOps Node, Coding Node, MCP Node, Research Node, and STRIDE Node. | BDD routing tests plus `routing_accuracy`, `scout_confidence_gate`, and `deterministic_offload_accuracy`. | **Ready.** Closed-form math and devops/linter work now have deterministic paths. |
+| **Outcome 1: Context Budget Awareness** | Scout records routing metadata, Router executes one selected branch, and Telemetry Watchdog watches tokens/latency. | `token_efficiency`, `latency_seconds`, `watchdog_recovery_compliance`, and dashboard telemetry. | **Prototype mechanism.** Savings always use a simulated baseline; actual Scout usage does not make the baseline measured. |
+| **Outcome 2: High-Fidelity Routing** | Scout, Scout Supervisor, Router, Math Node, DevOps Node, Coding Node, MCP Node, Research Node, and STRIDE Node. | BDD routing tests plus `routing_accuracy`, `scout_confidence_gate`, and `deterministic_offload_accuracy`. | **Covered mechanics tested.** Representative live routing quality remains unmeasured here. |
 | **Outcome 3: Secure Operations** | Security Screen detects PII before the Scout, Approval Node handles HITL, Compliance Judge scans outputs, and Scout Supervisor escalates low-confidence routes. | PII unit/BDD coverage, the legacy-named `pii_redaction_accuracy` metric, HITL scenario tests, Compliance Judge tests, and Scout Supervisor tests. | **Ready for prototype.** Production deployment should still add external audit logging and policy review. |
 | **Outcome 4: Opt-In Improvement Loops** | Quality Flywheel CLI and STRIDE Self-Healing CLI can act on telemetry or STRIDE findings when explicitly enabled. Ambient observers can log signals after telemetry writes. | Unit tests for Flywheel, config loaders, patch-agent utilities, and ambient supervisor behavior. | **Experimental.** Disabled by default; ambient mode observes/logs only in the current implementation. |
 
@@ -65,7 +96,7 @@ By routing tasks to dedicated execution branches, the system can choose a better
 * **Definition:** The percentage of closed-form tasks (math calculations, linter checks) successfully routed to pure Python code, bypassing LLMs.
 * **Target:** `100%` accuracy on covered math and DevOps routing cases.
 * **Why it matters:** LLMs can struggle with precise math and execution loops. Routing covered closed-form tasks to Python functions gives deterministic behavior and avoids LLM billing for those execution paths.
-* **Current implementation:** The `math` capability routes arithmetic to the deterministic Math Node. The `devops` capability routes test, lint, and quality-check prompts to the deterministic DevOps Node. The scorecard metric `deterministic_offload_accuracy` checks both paths.
+* **Current implementation:** The `math` capability routes arithmetic to the deterministic Math Node. The `devops` capability routes test, lint, and quality-check prompts to the deterministic DevOps Node. Those workers avoid model calls, while the demo Scout normally still calls a model first. The task API adds a deterministic requirement match before optional Scout use. The legacy scorecard metric `deterministic_offload_accuracy` inspects covered graph paths.
 
 ---
 
@@ -83,7 +114,7 @@ Enterprise operations require strict controls around data privacy, ambient permi
 #### 2. HITL Escalation Accuracy
 * **Definition:** The percentage of high-risk or low-confidence operations correctly suspended for human validation.
 * **Target:** `100%` intercept rate on dangerous actions (e.g. database deletes).
-* **Why it matters:** Ensures the agent cannot execute irreversible, destructive, or high-cost actions without explicit manager approval.
+* **Why it matters:** Covered requests should pause for review. The demo's heuristics do not prove coverage of every irreversible, destructive, or costly action; an integrated host must maintain its own risk and approval policy.
 
 ---
 

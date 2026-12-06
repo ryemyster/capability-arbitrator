@@ -3,12 +3,13 @@
 File: agent_quality_check.py
 Purpose: Validates that app code meets strict AI Agent coding quality standards before building or testing.
 Why it exists: Prevents agents from generating overly complex, non-DRY, or poorly typed code.
-How it works: Parses Python files under app/ using AST, checking file lengths, function/node lengths, type annotations, and module header blocks.
+How it works: Checks app/ and capability_arbitrator/ with AST for file lengths, function/node lengths, type annotations, and module headers.
 """
 
 import ast
 import os
 import sys
+from itertools import chain
 
 MAX_FILE_LINES = 300
 MAX_FUNCTION_LINES = 50
@@ -68,14 +69,15 @@ def check_file(filepath: str) -> list[str]:
 
     return errors
 
-def main():
+def main() -> None:
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     app_dir = os.path.join(base_dir, "app")
+    library_dir = os.path.join(base_dir, "capability_arbitrator")
 
     failed = False
     print("Running AI Agent Code Quality Checks...")
 
-    for root, _, files in os.walk(app_dir):
+    for root, _, files in chain(os.walk(app_dir), os.walk(library_dir)):
         if "__pycache__" in root or ".adk" in root:
             continue
         for file in files:

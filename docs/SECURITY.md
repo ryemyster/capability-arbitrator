@@ -3,6 +3,43 @@
 
 The Capability Arbitrator includes prototype security controls for local and deployable agent workflows. This document outlines data privacy screening, approval routing and structured STRIDE threat modeling.
 
+## Compatible Endpoint and SDK Boundary
+
+The optional adapter accepts explicit host-owned endpoint/model settings and reads
+its key from the named environment variable. Keys are excluded from serialization
+and validation error inputs. SDK automatic retries are disabled; each HTTP attempt
+is metered. Interpret a configured provider cost field only when its units are USD.
+The SDK integration disables trace export per run and records metadata rather than
+message bodies. Custom tools retain their own permissions and must meter any
+additional model clients or paid services. The example search tool is read-only,
+root-bound, and limits file types, files, matches, and text excerpts.
+
+Host-authenticated approval is bound to the pending decision ID and selected
+route. The library does not authenticate identities. Stale approvals stay held.
+See [Install and Connect](ADOPTION.md) for supported function-tool and model scope.
+
+## Task-routing host boundary
+
+The [task library](TASK_ROUTING.md) returns `human_review` for high or unknown
+task risk, externally consequential work, or a selected capability marked as
+requiring approval. It never executes workers or authenticates approval. The host
+must keep the task halted until its approval mechanism accepts the specific task
+and action. A `HumanOverride` telemetry row records an operator decision; it does
+not grant permission by itself.
+
+Requirements, risk labels, tool permissions, input screening, Scout request
+deadlines, and availability must come from trusted host code. Do not accept these
+labels from untrusted task text or a Scout response. The task library does not
+automatically run the demo's PII regex screen or output compliance judge. Keep
+the host's existing privacy checks, tool sandbox, and output verification in place,
+including on fallback. Shadow mode preserves the existing low-risk execution
+path while still returning an explicit review gate for risky work.
+
+Task records omit task descriptions and raw outputs by default. Scout rationale,
+pricing references, and operator reasons can contain free text; the host owns
+sanitization and retention. The optional file ledger uses local locking, rather
+than providing an authenticated or tamper-resistant audit log.
+
 ---
 
 ## 1. Pre-LLM PII and Data Privacy Guardrail
