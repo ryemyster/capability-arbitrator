@@ -1,0 +1,27 @@
+# Local contract smoke only; no LLM judge, model pricing, or credentials required.
+metrics_to_run:
+  - task_routing_contract
+
+custom_metrics:
+  - name: task_routing_contract
+    custom_function: |
+      def evaluate(instance):
+          import json
+          response = instance.get("response") or {}
+          text = response if isinstance(response, str) else "".join(
+              part.get("text", "") for part in response.get("parts", [])
+          )
+          row = json.loads(text)
+          outcome = row["outcome"]
+          expected = "existing_agent" if row["cohort"] == "baseline" else "python_math"
+          passed = (
+              outcome["completed"] is True
+              and outcome["verification"] == "passed"
+              and outcome["executed_route"] == expected
+              and row["totals"]["input_tokens"] == 0
+              and row["totals"]["output_tokens"] == 0
+              and row["totals"]["cost_usd"] == 0
+              and outcome["latency_ms"] >= 0
+          )
+          return {"score": float(passed), "explanation":
+              "Actual local arithmetic host run; verifies routing/completion/accounting only."}

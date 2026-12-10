@@ -1,0 +1,22 @@
+# Contract evidence from the real SDK runner, with explicitly synthetic API replies.
+metrics_to_run:
+  - adoption_contract
+custom_metrics:
+  - name: adoption_contract
+    custom_function: |
+      def evaluate(instance):
+          import json
+          content = instance.get("response") or {}
+          text = content if isinstance(content, str) else "".join(p.get("text", "") for p in content.get("parts", []))
+          row = json.loads(text)
+          decision, outcome = row["decision"], row["outcome"]
+          held = decision and decision["task_risk"] != "low"
+          if held:
+              valid = outcome["executed_route"] == "human_review" and outcome["verification"] == "not_run" and not decision["scout_calls"]
+          else:
+              expected = "existing_agent" if not decision or decision["mode"] == "shadow" else decision["capability_id"]
+              valid = outcome["executed_route"] == expected and outcome["completed"] is True and outcome["verification"] == "passed"
+          if decision and decision["source"] == "scout":
+              valid = valid and len(decision["scout_calls"]) == 1 and len(outcome["worker_calls"]) == 2
+          valid = valid and outcome["run_source"] == "synthetic_contract_fixture" and outcome["latency_ms"] >= 0
+          return {"score": float(valid), "explanation": "SDK/tool-loop and approval contract only; fixture replies and prices are synthetic."}

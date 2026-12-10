@@ -1,0 +1,3 @@
+# Cloud Run Buildpacks use this explicit application install.
+# Normal `pip install .` remains the lightweight core.
+.[demo]
