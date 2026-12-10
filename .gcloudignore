@@ -10,3 +10,10 @@ dist/
 __pycache__/
 .pytest_cache/
 .google-agents-cli/
+
+# Never upload anything git ignores: .env and other secrets, local telemetry,
+# logs and personal agent tooling.
+#!include:.gitignore
+
+# Generated Agent Runtime requirements (git-ignored, but deploys need it).
+!app/app_utils/.requirements.txt
