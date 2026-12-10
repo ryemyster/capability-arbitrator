@@ -28,6 +28,7 @@ import google.auth
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, StreamingResponse
 from google.adk.cli.fast_api import get_fast_api_app
+from google.auth.exceptions import DefaultCredentialsError
 from google.cloud import logging as google_cloud_logging
 
 from app.app_utils.telemetry import setup_telemetry
@@ -66,13 +67,25 @@ session_service_uri = None
 
 artifact_service_uri = f"gs://{logs_bucket_name}" if logs_bucket_name else None
 
+
+def _cloud_credentials_available() -> bool:
+    """Report whether Google Application Default Credentials can be resolved."""
+    try:
+        google.auth.default()
+    except DefaultCredentialsError:
+        return False
+    return True
+
+
 app: FastAPI = get_fast_api_app(
     agents_dir=AGENT_DIR,
     web=True,
     artifact_service_uri=artifact_service_uri,
     allow_origins=allow_origins,
     session_service_uri=session_service_uri,
-    otel_to_cloud=True,
+    # Cloud Trace export needs credentials; without them (a fresh clone with no
+    # gcloud login) ADK would crash at startup, so the local server runs without it.
+    otel_to_cloud=_cloud_credentials_available(),
 )
 app.title = "capability-arbitrator"
 app.description = "API for interacting with the Agent capability-arbitrator"
