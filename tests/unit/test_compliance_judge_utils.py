@@ -90,7 +90,7 @@ def test_judge_routes_clean_output_to_safe() -> None:
 
 def test_judge_routes_leaked_secret_to_retry() -> None:
     """Output containing an API key is flagged and routed for auto-healing."""
-    tainted = "Your api_key=abcdef1234567890abcdef1234567890 was used."
+    tainted = "Your api_key=abcdef1234567890abcdef1234567890 was used."  # gitleaks:allow (synthetic fixture)
     with patch(
         "app.app_utils.compliance_judge_utils.get_current_telemetry",
         return_value={"scout_tag": "coding", "prompt": "write a config file"},
